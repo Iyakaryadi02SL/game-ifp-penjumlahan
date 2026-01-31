@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Game Kuiz Matematika Penjumlahan</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #89f7fe, #66a6ff);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  #gameContainer {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    width: 400px;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  }
+  button {
+    padding: 10px 20px;
+    margin: 5px;
+    font-size: 16px;
+  }
+  #question {
+    font-size: 24px;
+    margin: 20px 0;
+  }
+  #hud {
+    font-size: 18px;
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <h2>Game Kuiz Penjumlahan</h2>
+  <div id="hud">
+    Nyawa: <span id="lives">3</span> | 
+    Score: <span id="score">0</span> | 
+    Level: <span id="level">1</span>
+  </div>
+  <div id="question">Tekan Mulai untuk bermain!</div>
+  <input type="number" id="answer" placeholder="Jawaban" />
+  <br>
+  <button onclick="submitAnswer()">Jawab</button>
+  <br>
+  <button onclick="startGame()">Mulai</button>
+  <button onclick="pauseGame()">Pause</button>
+  <button onclick="resumeGame()">Lanjut</button>
+  <button onclick="restartGame()">Ulang</button>
+</div>
+
+<script>
+let lives = 3;
+let score = 0;
+let level = 1;
+let currentQuestion = {};
+let paused = false;
+let musicPlaying = false;
+
+// Buat musik latar sederhana menggunakan Web Audio API
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let oscillator;
+
+function playMusic() {
+  if(musicPlaying) return;
+  oscillator = audioCtx.createOscillator();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(220, audioCtx.currentTime); // nada A3
+  oscillator.connect(audioCtx.destination);
+  oscillator.start();
+  musicPlaying = true;
+}
+
+function stopMusic() {
+  if(oscillator) oscillator.stop();
+  musicPlaying = false;
+}
+
+// Tentukan angka berdasarkan level
+function generateQuestion() {
+  let maxNumber;
+  if(level <= 2) maxNumber = 10;
+  else if(level <= 4) maxNumber = 50;
+  else maxNumber = 100;
+
+  const a = Math.floor(Math.random() * maxNumber) + 1;
+  const b = Math.floor(Math.random() * maxNumber) + 1;
+  return {a, b, answer: a + b};
+}
+
+function showQuestion() {
+  currentQuestion = generateQuestion();
+  document.getElementById('question').innerText = `${currentQuestion.a} + ${currentQuestion.b} = ?`;
+  document.getElementById('answer').value = '';
+  document.getElementById('answer').focus();
+}
+
+// Fungsi tombol jawab
+function submitAnswer() {
+  if(paused) return;
+  const userAnswer = parseInt(document.getElementById('answer').value);
+  if(userAnswer === currentQuestion.answer){
+    score++;
+    document.getElementById('score').innerText = score;
+    playShootSound();
+    if(score % 5 === 0) levelUp();
+  } else {
+    lives--;
+    document.getElementById('lives').innerText = lives;
+    if(lives <= 0) gameOver();
+  }
+  showQuestion();
+}
+
+// Naik level
+function levelUp() {
+  level++;
+  document.getElementById('level').innerText = level;
+}
+
+// Mulai game
+function startGame() {
+  paused = false;
+  lives = 3;
+  score = 0;
+  level = 1;
+  document.getElementById('lives').innerText = lives;
+  document.getElementById('score').innerText = score;
+  document.getElementById('level').innerText = level;
+  showQuestion();
+  playMusic();
+}
+
+// Pause game
+function pauseGame() {
+  paused = true;
+  stopMusic();
+}
+
+// Lanjutkan game
+function resumeGame() {
+  paused = false;
+  playMusic();
+}
+
+// Restart game
+function restartGame() {
+  startGame();
+}
+
+// Game over
+function gameOver() {
+  alert(`Game Over!\nScore: ${score}`);
+  stopMusic();
+  document.getElementById('question').innerText = 'Tekan Mulai untuk bermain lagi!';
+}
+
+// Fungsi suara tembakan
+function playShootSound() {
+  const osc = audioCtx.createOscillator();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+  osc.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.1);
+}
+</script>
+</body>
+</html>
